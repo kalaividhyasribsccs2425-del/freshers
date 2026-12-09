@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freshers 2K26 – Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#fff6dc;color:#5a0f1a;padding:18px}
+.box{max-width:760px;margin:auto}
+h1{font-size:22px;text-align:center;color:#8e1224}
+.row{display:flex;gap:8px;margin:12px 0}
+input{flex:1;padding:12px;border:2px solid #e3b44d;border-radius:12px;font-size:16px}
+button{padding:12px 16px;border:0;border-radius:12px;background:#8e1224;color:#ffe9a8;font-weight:600;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.stat{background:#fff;border:2px solid #e3b44d;border-radius:16px;text-align:center;padding:14px}
+.stat b{display:block;font-size:32px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+th,td{padding:10px;border-bottom:1px solid #f0dca0;text-align:left;font-size:14px}
+th{background:#8e1224;color:#ffe9a8}
+.msg{text-align:center;color:#b00020;min-height:20px}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>Fresher’s Feista 2K26 – Registrations</h1>
+  <div class="row"><input id="key" type="password" placeholder="Admin password"><button onclick="load()">Load</button></div>
+  <div class="msg" id="msg"></div>
+  <div id="out" hidden>
+    <div class="stats">
+      <div class="stat"><b id="t">0</b>Total</div>
+      <div class="stat"><b id="v">0</b>🥗 Veg</div>
+      <div class="stat"><b id="n">0</b>🍗 Non-Veg</div>
+    </div>
+    <div class="row"><input id="q" placeholder="Search name / roll no" oninput="render()"><button onclick="csv()">Download CSV</button></div>
+    <table><thead><tr><th>#</th><th>Name</th><th>Roll No</th><th>Food</th></tr></thead><tbody id="tb"></tbody></table>
+  </div>
+</div>
+<script>
+// Same Apps Script Web app URL as in index.html
+const SCRIPT_URL="";
+let all=[];
+async function load(){
+  const msg=document.getElementById('msg');msg.textContent='Loading…';
+  try{
+    const r=await fetch(SCRIPT_URL+'?key='+encodeURIComponent(document.getElementById('key').value));
+    const d=await r.json();
+    if(d.error){msg.textContent='Wrong password';return}
+    all=d.list;msg.textContent='';
+    document.getElementById('t').textContent=d.total;
+    document.getElementById('v').textContent=d.veg;
+    document.getElementById('n').textContent=d.nonveg;
+    document.getElementById('out').hidden=false;render();
+  }catch(e){msg.textContent='Could not load. Check SCRIPT_URL.'}
+}
+function render(){
+  const q=document.getElementById('q').value.toLowerCase();
+  const tb=document.getElementById('tb');tb.replaceChildren();
+  all.filter(x=>(x.name+x.roll).toLowerCase().includes(q)).forEach((x,i)=>{
+    const tr=document.createElement('tr');
+    [i+1,x.name,x.roll,x.food].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});
+    tb.appendChild(tr);
+  });
+}
+function csv(){
+  const rows=[['Name','Roll','Food'],...all.map(x=>[x.name,x.roll,x.food])];
+  const t=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));
+  a.download='freshers_2k26.csv';a.click();
+}
+</script>
+</body>
+</html>
